@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Cosechadores — Sistema Agrícola</title>
+
+<!-- Tailwind -->
+<script src="https://cdn.tailwindcss.com"></script&gt;
+
+<!-- Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script&gt;
+
+<!-- Dexie.js (IndexedDB) -->
+<script src="https://cdn.jsdelivr.net/npm/dexie/dist/dexie.min.js"></script&gt;
+
+<!-- jsPDF -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script&gt;
+
+</head>
+
+<body class="bg-gray-100">
+
+<!-- =================================================================== -->
+<!-- ====================== SIDEBAR DE NAVEGACIÓN ====================== -->
+<!-- =================================================================== -->
+
+<div class="flex h-screen">
+
+<aside class="w-64 bg-green-700 text-white p-6 space-y-4">
+<h1 class="text-3xl font-bold mb-6">🌱 Cosechadores</h1>
+
+<nav class="space-y-3">
+<button onclick="mostrar('dashboard')" class="w-full text-left px-3 py-2 bg-green-800 rounded-lg hover:bg-green-900">Dashboard</button>
+<button onclick="mostrar('lotes')" class="w-full text-left px-3 py-2 hover:bg-green-800 rounded-lg">Gestión de Lotes</button>
+<button onclick="mostrar('siembras')" class="w-full text-left px-3 py-2 hover:bg-green-800 rounded-lg">Siembras y Cosechas</button>
+<button onclick="mostrar('maquinaria')" class="w-full text-left px-3 py-2 hover:bg-green-800 rounded-lg">Maquinaria</button>
+<button onclick="mostrar('personal')" class="w-full text-left px-3 py-2 hover:bg-green-800 rounded-lg">Personal</button>
+<button onclick="mostrar('inventario')" class="w-full text-left px-3 py-2 hover:bg-green-800 rounded-lg">Inventario</button>
+<button onclick="mostrar('costos')" class="w-full text-left px-3 py-2 hover:bg-green-800 rounded-lg">Costos por Hectárea</button>
+<button onclick="mostrar('reportes')" class="w-full text-left px-3 py-2 hover:bg-green-800 rounded-lg">Reportes PDF</button>
+</nav>
+</aside>
+
+<main class="flex-1 overflow-y-auto p-8">
+
+<!-- =================================================================== -->
+<!-- =========================== DASHBOARD ============================= -->
+<!-- =================================================================== -->
+
+<section id="dashboard">
+<h2 class="text-3xl font-bold mb-6">Dashboard General</h2>
+
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+
+<div class="bg-white p-6 rounded-2xl shadow">
+<h3 class="text-xl font-semibold mb-4">Producción Total por Mes</h3>
+<canvas id="chartProduccionGrande"></canvas>
+</div>
+
+<div class="bg-white p-6 rounded-2xl shadow">
+<h3 class="text-xl font-semibold mb-4">Costos Totales por Lote</h3>
+<canvas id="chartCostosGrande"></canvas>
+</div>
+
+</div>
+</section>
+
+<!-- =================================================================== -->
+<!-- ======================== GESTIÓN DE LOTES ========================= -->
+<!-- =================================================================== -->
+
+<section id="lotes" class="hidden">
+<h2 class="text-3xl font-bold mb-6">Gestión de Lotes</h2>
+
+<div class="bg-white p-6 rounded-2xl shadow mb-4">
+<input id="loteNombre" class="border rounded p-2 w-full mb-2" placeholder="Nombre del lote">
+<input id="loteHectareas" type="number" class="border rounded p-2 w-full mb-2" placeholder="Hectáreas">
+<button onclick="agregarLote()" class="bg-green-700 text-white px-4 py-2 rounded">Agregar</button>
+</div>
+
+<table class="w-full bg-white rounded-2xl shadow">
+<thead>
+<tr class="bg-gray-200">
+<th class="p-2">Lote</th><th class="p-2">Hectáreas</th><th class="p-2">Acciones</th>
+</tr>
+</thead>
+<tbody id="tablaLotes"></tbody>
+</table>
+</section>
+
+<!-- =================================================================== -->
+<!-- ===================== SIEMBRAS Y COSECHAS ======================== -->
+<!-- =================================================================== -->
+
+<section id="siembras" class="hidden">
+<h2 class="text-3xl font-bold mb-6">Registro de Siembras y Cosechas</h2>
+
+<div class="bg-white p-6 rounded-2xl shadow mb-4">
+<input id="cultivoNombre" class="border rounded p-2 w-full mb-2" placeholder="Cultivo">
+<input id="cultivoFecha" type="date" class="border rounded p-2 w-full mb-2">
+<button onclick="agregarCultivo()" class="bg-green-700 text-white px-4 py-2 rounded">Registrar</button>
+</div>
+
+<table class="w-full bg-white rounded-2xl shadow">
+<thead><tr class="bg-gray-200"><th class="p-2">Cultivo</th><th class="p-2">Fecha</th></tr></thead>
+<tbody id="tablaCultivos"></tbody>
+</table>
+</section>
+
+<!-- =================================================================== -->
+<!-- =========================== MAQUINARIA ============================ -->
+<!-- =================================================================== -->
+
+<section id="maquinaria" class="hidden">
+<h2 class="text-3xl font-bold mb-6">Control de Maquinaria</h2>
+
+<div class="bg-white p-6 rounded-2xl shadow mb-4">
+<input id="maqNombre" class="border rounded p-2 w-full mb-2" placeholder="Nombre">
+<input id="maqHoras" type="number" class="border rounded p-2 w-full mb-2" placeholder="Horas trabajadas">
+<button onclick="agregarMaquinaria()" class="bg-green-700 text-white px-4 py-2 rounded">Agregar</button>
+</div>
+
+<table class="w-full bg-white rounded-2xl shadow">
+<thead><tr class="bg-gray-200"><th class="p-2">Maquinaria</th><th class="p-2">Horas</th></tr></thead>
+<tbody id="tablaMaquinaria"></tbody>
+</table>
+</section>
+
+<!-- =================================================================== -->
+<!-- ============================= PERSONAL ============================ -->
+<!-- =================================================================== -->
+
+<section id="personal" class="hidden">
+<h2 class="text-3xl font-bold mb-6">Control de Personal</h2>
+
+<div class="bg-white p-6 rounded-2xl shadow mb-4">
+<input id="perNombre" class="border rounded p-2 w-full mb-2" placeholder="Nombre del trabajador">
+<input id="perHoras" type="number" class="border rounded p-2 w-full mb-2" placeholder="Horas trabajadas">
+<button onclick="agregarPersonal()" class="bg-green-700 text-white px-4 py-2 rounded">Agregar</button>
+</div>
+
+<table class="w-full bg-white rounded-2xl shadow">
+<thead><tr class="bg-gray-200"><th class="p-2">Nombre</th><th class="p-2">Horas</th></tr></thead>
+<tbody id="tablaPersonal"></tbody>
+</table>
+</section>
+
+<!-- =================================================================== -->
+<!-- ============================= INVENTARIO ========================== -->
+<!-- =================================================================== -->
+
+<section id="inventario" class="hidden">
+<h2 class="text-3xl font-bold mb-6">Inventario de Insumos</h2>
+
+<div class="bg-white p-6 rounded-2xl shadow mb-4">
+<input id="invNombre" class="border rounded p-2 w-full mb-2" placeholder="Nombre del insumo">
+<input id="invCantidad" type="number" class="border rounded p-2 w-full mb-2" placeholder="Cantidad">
+<button onclick="agregarInsumo()" class="bg-green-700 text-white px-4 py-2 rounded">Agregar</button>
+</div>
+
+<table class="w-full bg-white rounded-2xl shadow">
+<thead><tr class="bg-gray-200"><th class="p-2">Insumo</th><th class="p-2">Cantidad</th></tr></thead>
+<tbody id="tablaInventario"></tbody>
+</table>
+</section>
+
+<!-- =================================================================== -->
+<!-- =========================== COSTOS / HA =========================== -->
+<!-- =================================================================== -->
+
+<section id="costos" class="hidden">
+<h2 class="text-3xl font-bold mb-6">Costos por Hectárea</h2>
+
+<div class="bg-white p-6 rounded-2xl shadow mb-4">
+<input id="costNombre" class="border rounded p-2 w-full mb-2" placeholder="Nombre del gasto">
+<input id="costCantidad" type="number" class="border rounded p-2 w-full mb-2" placeholder="Monto total ($)">
+<button onclick="agregarCosto()" class="bg-green-700 text-white px-4 py-2 rounded">Registrar</button>
+</div>
+
+<table class="w-full bg-white rounded-2xl shadow">
+<thead><tr class="bg-gray-200"><th class="p-2">Concepto</th><th class="p-2">Costo</th></tr></thead>
+<tbody id="tablaCostos"></tbody>
+</table>
+</section>
+
+<!-- =================================================================== -->
+<!-- ============================= REPORTES ============================ -->
+<!-- =================================================================== -->
+
+<section id="reportes" class="hidden">
+<h2 class="text-3xl font-bold mb-6">Generación de Reportes PDF</h2>
+
+<button onclick="generarPDF()" class="bg-red-600 text-white px-6 py-3 rounded-lg shadow">
+Generar Reporte PDF
+</button>
+</section>
+
+</main>
+</div>
+
+<!-- =================================================================== -->
+<!-- ============================ SCRIPTS =============================== -->
+<!-- =================================================================== -->
+
+<script>
+
+// ===================== Mostrar secciones ======================
+function mostrar(id) {
+document.querySelectorAll("main section").forEach(s => s.classList.add("hidden"));
+document.getElementById(id).classList.remove("hidden");
+}
+
+// ===================== Gráficas Dashboard ======================
+function cargarGraficas() {
+new Chart(document.getElementById("chartProduccionGrande"), {
+type: "bar",
+data: {
+labels: ["Ene","Feb","Mar","Abr","May","Jun"],
+datasets: [{
+label: "Toneladas",
+data: [10, 20, 15, 25, 40, 30]
+}]
+}
+});
+
+new Chart(document.getElementById("chartCostosGrande"), {
+type: "line",
+data: {
+labels: ["Lote 1","Lote 2","Lote 3"],
+datasets: [{
+label: "Costo ($)",
+data: [12000, 18000, 9000]
+}]
+}
+});
+}
+cargarGraficas();
+
+// ===================== Base de Datos ===========================
+const db = new Dexie("CosechadoresDB");
+db.version(1).stores({
+lotes: "++id,nombre,hectareas",
+cultivos: "++id,nombre,fecha",
+maquinaria: "++id,nombre,horas",
+personal: "++id,nombre,horas",
+inventario: "++id,nombre,cantidad",
+costos: "++id,nombre,cantidad"
+});
+
+// ===================== Funciones CRUD ==========================
+
+async function agregarLote() {
+await db.lotes.add({
+nombre: loteNombre.value,
+hectareas: loteHectareas.value
+});
+cargarLotes();
+}
+
+async function cargarLotes() {
+const data = await db.lotes.toArray();
+tablaLotes.innerHTML = data.map(l =>
+`<tr><td class="p-2">${l.nombre}</td><td>${l.hectareas}</td><td><button class='text-red-600' onclick="db.lotes.delete(${l.id}); cargarLotes()">Eliminar</button></td></tr>`
+).join("");
+}
+cargarLotes();
+
+async function agregarCultivo() {
+await db.cultivos.add({
+nombre: cultivoNombre.value,
+fecha: cultivoFecha.value
+});
+cargarCultivos();
+}
+async function cargarCultivos() {
+const data = await db.cultivos.toArray();
+tablaCultivos.innerHTML = data.map(c =>
+`<tr><td class="p-2">${c.nombre}</td><td>${c.fecha}</td></tr>`
+).join("");
+}
+cargarCultivos();
+
+async function agregarMaquinaria() {
+await db.maquinaria.add({
+nombre: maqNombre.value,
+horas: maqHoras.value
+});
+cargarMaquinaria();
+}
+async function cargarMaquinaria() {
+const data = await db.maquinaria.toArray();
+tablaMaquinaria.innerHTML = data.map(c =>
+`<tr><td class="p-2">${c.nombre}</td><td>${c.horas}</td></tr>`
+).join("");
+}
+cargarMaquinaria();
+
+async function agregarPersonal() {
+await db.personal.add({
+nombre: perNombre.value,
+horas: perHoras.value
+});
+cargarPersonal();
+}
+async function cargarPersonal() {
+const data = await db.personal.toArray();
+tablaPersonal.innerHTML = data.map(c =>
+`<tr><td class="p-2">${c.nombre}</td><td>${c.horas}</td></tr>`
+).join("");
+}
+cargarPersonal();
+
+async function agregarInsumo() {
+await db.inventario.add({
+nombre: invNombre.value,
+cantidad: invCantidad.value
+});
+cargarInventario();
+}
+async function cargarInventario() {
+const data = await db.inventario.toArray();
+tablaInventario.innerHTML = data.map(i =>
+`<tr><td class="p-2">${i.nombre}</td><td>${i.cantidad}</td></tr>`
+).join("");
+}
+cargarInventario();
+
+async function agregarCosto() {
+await db.costos.add({
+nombre: costNombre.value,
+cantidad: costCantidad.value
+});
+cargarCostos();
+}
+async function cargarCostos() {
+const data = await db.costos.toArray();
+tablaCostos.innerHTML = data.map(c =>
+`<tr><td class="p-2">${c.nombre}</td><td>${c.cantidad}</td></tr>`
+).join("");
+}
+cargarCostos();
+
+// ===================== PDF ==========================
+async function generarPDF() {
+const { jsPDF } = window.jspdf;
+const doc = new jsPDF();
+
+doc.text("Reporte Agrícola — Cosechadores", 10, 10);
+doc.text("Fecha: " + new Date().toLocaleDateString(), 10, 20);
+
+doc.text("Resumen de lotes:", 10, 40);
+const lotes = await db.lotes.toArray();
+lotes.forEach((l, i) => {
+doc.text(`${l.nombre} — ${l.hectareas} ha`, 10, 50 + i * 10);
+});
+
+doc.save("reporte_cosechadores.pdf");
+}
+
+</script>
+
+</body>
+</html>
